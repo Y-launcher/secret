@@ -13,10 +13,10 @@
 <body>
 <header>
   <h1>Мои файлы</h1>
-  <button id="theme" title="Светлая или тёмная тема" aria-label="Сменить тему">◐</button>
+  <button id="theme" title="Светлая или тёмная тема" aria-label="Сменить тему">Тема</button>
   <span id="status"></span>
   <button id="logout" hidden>Выйти</button>
-  <button id="edit">⚙ Настройки</button>
+  <button id="edit">Настройки</button>
 </header>
 <main>
 
@@ -48,9 +48,11 @@
 <dialog id="modal">
   <div class="bar">
     <b class="crumbs" id="title"></b>
-    <button id="copy" hidden>📋 Копировать код</button>
-    <button class="main" id="dl">⬇ Скачать</button>
-    <button id="close">✕</button>
+    <button id="copy" hidden>Копировать код</button>
+    <button id="editFile" hidden>Редактировать</button>
+    <button class="main" id="saveFile" hidden>Сохранить</button>
+    <button class="main" id="dl">Скачать</button>
+    <button id="close">Закрыть</button>
   </div>
   <div id="view"></div>
 </dialog>
