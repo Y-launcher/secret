@@ -2,16 +2,16 @@
 // {x} — сюда сайт сам подставит имя или число.
 window.CONFIG = {
   netUrl: "",          // адрес функции Supabase для входа по сети (пусто = выключено)
-  view: "list",        // "list" — список, "grid" — плитки
+  view: "grid",        // "list" — список, "grid" — плитки
   theme: "auto",       // "auto", "light" или "dark"
-  radius: "6px",       // скругление углов
-  font: "-apple-system, Segoe UI, Helvetica, Arial, sans-serif",
+  radius: "16px",       // скругление углов
+  font: "Segoe UI Variable, -apple-system, Segoe UI, Helvetica, Arial, sans-serif",
 
   // цвета: bg фон, soft кнопки, line рамки, text текст, mut серый текст,
   // link ссылки, button главная кнопка, danger удаление, header шапка
   light: {
-    "bg": "#ffffff",
-    "soft": "#f6f8fa",
+    "bg": "#eef1ff",
+    "soft": "#ffffff",
     "line": "#d1d9e0",
     "text": "#1f2328",
     "mut": "#59636e",
@@ -21,12 +21,12 @@ window.CONFIG = {
     "header": "#25292e"
 },
   dark: {
-    "bg": "#0d1117",
-    "soft": "#151b23",
+    "bg": "#0e1022",
+    "soft": "#1b1e38",
     "line": "#3d444d",
     "text": "#f0f6fc",
     "mut": "#9198a1",
-    "link": "#4493f8",
+    "link": "#6cc4ff",
     "button": "#238636",
     "danger": "#f85149",
     "header": "#010409"
@@ -40,7 +40,7 @@ window.CONFIG = {
     "truncated": "Файлов слишком много: GitHub вернул неполный список",
     "openingZip": "Открываю архив",
     "notFound": "Ничего не найдено",
-    "empty": "Здесь пока пусто. Нажмите «Загрузить», чтобы добавить файл.",
+    "empty": "Тут пока пусто 🫙 Перетащи сюда файл или жми «Загрузить».",
     "download": "Скачать",
     "remove": "Удалить",
     "noFiles": "Здесь нет файлов",
@@ -53,7 +53,7 @@ window.CONFIG = {
     "loading": "Загрузка…",
     "wait": "Дождитесь конца текущей загрузки",
     "conflict": "Конфликт, попробуйте ещё раз",
-    "deleted": "Удалено",
+    "deleted": "Удалено 🧹",
     "closeFail": "Не удалось закрыть вход из этой сети",
     "netFail": "Вход для сети не включился: проверьте настройки сервера",
     "listView": "Списком",
@@ -67,9 +67,9 @@ window.CONFIG = {
     "skipped": "{x}: больше 50 МБ, пропущен",
     "replaceAsk": "Заменить «{x}»?",
     "uploading": "Загружаю {x}…",
-    "uploaded": "Загружено файлов: {x}",
+    "uploaded": "Готово 🎉 Загружено файлов: {x}",
     "deleteAsk": "Удалить «{x}»?",
-    "title": "Моё хранилище",
+    "title": "✨ Моё хранилище",
     "logout": "Выйти",
     "loginTitle": "Подключение к репозиторию",
     "zipAll": "Скачать всё (.zip)",
@@ -84,9 +84,9 @@ window.CONFIG = {
     "ph_repo": "Название репозитория",
     "ph_branch": "Ветка",
     "ph_token": "Токен GitHub",
-    "ph_search": "Найти файл",
+    "ph_search": "🔎 Что ищем?",
     "remember": "Запомнить на этом устройстве",
     "allowNet": "Впускать все устройства из этой сети (7 дней)",
-    "upload": "＋ Загрузить"
+    "upload": "🚀 Загрузить"
 }
 };
