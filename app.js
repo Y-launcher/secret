@@ -124,8 +124,21 @@ const ext = p => p.split(".").pop().toLowerCase();
 const VIDEO = { mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", m4v: "video/mp4", ogv: "video/ogg", mkv: "video/x-matroska" };
 const AUDIO = { mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4", flac: "audio/flac" };
 const IMAGE = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml", bmp: "image/bmp", ico: "image/x-icon" };
-const icon = p => VIDEO[ext(p)] ? "🎬" : AUDIO[ext(p)] ? "🎵" : IMAGE[ext(p)] ? "🖼️" : ext(p) === "zip" ? "🗜️" : "📄";
-
+// Свои значки. Чтобы поставить свою картинку, впишите путь в config.js -> icons
+const SHAPES = {
+  file: ["#8b9cff", '<path d="M6 2h8l5 5v15H6z"/><path d="M9 12h7M9 16h7" stroke="#fff" stroke-width="1.6"/>'],
+  folder: ["#ffc24d", '<path d="M2 5h7l2 3h11v12H2z"/>'],
+  img: ["#2fd18b", '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M5 18l5-6 3 4 3-3 3 5z" fill="#fff"/>'],
+  vid: ["#ff6bab", '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 8l6 4-6 4z" fill="#fff"/>'],
+  aud: ["#b47bff", '<circle cx="12" cy="12" r="10"/><path d="M10 16V7l6 2" stroke="#fff" stroke-width="2" fill="none"/><circle cx="8.5" cy="16" r="2" fill="#fff"/>'],
+  zip: ["#ff9a4d", '<path d="M5 2h14v20H5z"/><path d="M12 3v10" stroke="#fff" stroke-width="3" stroke-dasharray="2 1.5"/>']
+};
+function pic(name) {
+  const own = C.icons?.[name];
+  const [color, body] = SHAPES[name];
+  const src = own || "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 26 27"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${color}"/><stop offset="1" stop-color="#4b3fd6"/></linearGradient></defs><g transform="translate(0 1.2)" fill="#000" stroke="none" opacity=".22">${body.replace(/ (fill|stroke)="#fff"/g, "")}</g><g fill="url(#g)">${body}</g><path d="M5 7q5-4 13-2" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".45"/></svg>`);
+  return Object.assign(document.createElement("img"), { src, alt: "", className: "pic" });
+}
 const kind = p => IMAGE[ext(p)] ? "img" : VIDEO[ext(p)] ? "vid" : AUDIO[ext(p)] ? "aud" : "";
 
 let prefs = { sort: "name", grid: C.view === "grid", dark: C.theme === "dark" || (C.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches) };
@@ -162,7 +175,7 @@ function render(fresh = new Set()) {
   const rows = [];
   for (const [d, info] of [...dirs].sort((a, b) => a[0].localeCompare(b[0]))) {
     rows.push(el("div", { className: "row" + (info.isNew ? " new" : "") },
-      el("span", { className: "tile dir", textContent: "📁", onclick: () => { path.push(d); render(); } }),
+      el("span", { className: "tile dir", onclick: () => { path.push(d); render(); } }, pic("folder")),
       el("span", { className: "name", textContent: d, onclick: () => { path.push(d); render(); } }),
       el("span", { className: "size", textContent: fmt(info.size) }),
       el("button", { textContent: T.folderZip, onclick: () => run(() => zipFolder(prefix + d + "/", d)) }),
@@ -171,11 +184,11 @@ function render(fresh = new Set()) {
   for (const f of list.sort((a, b) => (prefs.sort === "size" ? b.size - a.size : prefs.sort === "type" ? ext(a.name).localeCompare(ext(b.name)) : 0) || a.name.localeCompare(b.name))) {
     const open = () => run(() => f.zip ? openZip(f.path) : preview(f));
     rows.push(el("div", { className: "row" + (fresh.has(f.path) ? " new" : "") },
-      el("span", { className: "tile " + kind(f.path), textContent: icon(f.path), onclick: open }),
+      el("span", { className: "tile " + kind(f.path), title: ext(f.path), onclick: open }, pic(kind(f.path) || (f.zip ? "zip" : "file"))),
       el("span", { className: "name", textContent: f.name, onclick: open }),
       el("span", { className: "size", textContent: fmt(f.size) }),
-      el("button", { className: "op", textContent: f.zip ? T.open : "👁", onclick: open }),
-      el("button", { textContent: "⬇", title: T.download, onclick: () => run(async () => save(await f.get(), f.path.split("/").pop())) }),
+      el("button", { className: "op", textContent: T.open, onclick: open }),
+      el("button", { textContent: T.download, title: T.download, onclick: () => run(async () => save(await f.get(), f.path.split("/").pop())) }),
       ...(f.sha ? [delButton(f.path)] : [])));
   }
   $("list").replaceChildren(...(rows.length ? rows : [el("div", { className: "empty", textContent: q ? T.notFound : T.empty })]));
@@ -239,7 +252,7 @@ async function remove(p) {
   files.delete(p); openZips.delete(p); render();
   toast(T.deleted); etag = ""; poll();
 }
-const delButton = p => el("button", { className: "del", textContent: "🗑", title: T.remove, ariaLabel: "Удалить " + p, onclick: () => run(() => remove(p)) });
+const delButton = p => el("button", { className: "del", textContent: T.remove, title: T.remove, ariaLabel: "Удалить " + p, onclick: () => run(() => remove(p)) });
 
 /* ---------- скачивание ---------- */
 function save(blob, name) {
@@ -291,6 +304,26 @@ async function preview(f) {
   $("copy").hidden = text === null;
   $("copy").onclick = () => run(async () => { await navigator.clipboard.writeText(text); toast(T.copied); });
   $("title").textContent = f.path;
+  const edit = $("editFile"), saveBtn = $("saveFile");
+  edit.hidden = text === null || !f.sha;   // файлы внутри zip не редактируются
+  saveBtn.hidden = true;
+  let area;
+  edit.onclick = () => {
+    area = el("textarea", { id: "area", value: text, spellcheck: false });
+    area.defaultValue = text;
+    $("view").replaceChildren(area);
+    edit.hidden = true; saveBtn.hidden = false; area.focus();
+  };
+  saveBtn.onclick = () => run(async () => {
+    saveBtn.disabled = true;
+    try {
+      if (await shaOf(f.path) !== f.sha && !confirm("Файл изменился в GitHub. Заменить вашей версией?")) return;
+      const data = new Blob([area.value]);
+      const r = await change(f.path, "PUT", { message: "Правка " + f.path, content: await toBase64(data) });
+      files.set(f.path, { sha: (await r.json()).content.sha, size: data.size });
+      $("modal").close(); render(); toast("Сохранено"); etag = ""; poll();
+    } finally { saveBtn.disabled = false; }
+  });
   $("view").replaceChildren(node);
   $("modal").append($("toast"));
   $("modal").showModal();
@@ -338,7 +371,10 @@ for (const type of ["dragover", "dragleave", "drop"]) document.addEventListener(
 $("search").oninput = () => render();
 $("zipAll").onclick = () => run(() => zipFolder(path.length ? path.join("/") + "/" : "", path.at(-1) || cfg.repo));
 $("dl").onclick = () => save(current.blob, current.name);
-$("close").onclick = () => $("modal").close();
+const dirty = () => $("area") && $("area").value !== $("area").defaultValue;
+const mayClose = () => !dirty() || confirm("Закрыть без сохранения?");
+$("close").onclick = () => { if (mayClose()) $("modal").close(); };
+$("modal").oncancel = e => { if (!mayClose()) e.preventDefault(); };
 $("modal").onclose = () => {
   $("view").replaceChildren();                     // останавливает видео
   document.body.append($("toast"));
