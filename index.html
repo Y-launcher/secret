@@ -2,6 +2,8 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src blob:; frame-src blob:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Моё хранилище</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github-dark.min.css" integrity="sha384-wH75j6z1lH97ZOpMOInqhgKzFkAInZPPSPlZpYKYTOqsaizPvhQZmAtLcPKXpLyH" crossorigin="anonymous">
@@ -9,16 +11,25 @@
 <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js" integrity="sha384-F/bZzf7p3Joyp5psL90p/p89AZJsndkSoGwRpXcZhleCWhd8SnRuoYo4d0yirjJp" crossorigin="anonymous"></script>
 <link rel="stylesheet" href="style.css">
 <script src="config.js"></script>
+<script src="i18n.js"></script>
 </head>
 <body>
 <header>
   <h1>Мои файлы</h1>
-  <button id="theme" title="Светлая или тёмная тема" aria-label="Сменить тему">Тема</button>
+  <button id="theme" title="Светлая или тёмная тема" aria-label="Сменить тему" data-t="themeBtn">Тема</button>
   <span id="status"></span>
+  <select id="lang" aria-label="Language"><option value="uk">Українська</option><option value="ru">Русский</option><option value="en">English</option></select>
   <button id="logout" hidden>Выйти</button>
-  <button id="edit">Настройки</button>
+  <button id="edit" data-t="settings">Настройки</button>
 </header>
 <main>
+
+<section id="home">
+  <h2 data-t="homeTitle"></h2>
+  <p data-t="homeText"></p>
+  <div class="steps"><div><b>1</b><p data-t="step1"></p></div><div><b>2</b><p data-t="step2"></p></div><div><b>3</b><p data-t="step3"></p></div></div>
+  <p data-t="safe"></p>
+</section>
 
 <form id="login" class="card">
   <b>Подключение к репозиторию</b>
@@ -27,7 +38,6 @@
   <input type="text" id="branch" placeholder="Ветка" value="main" required>
   <input type="password" id="token" placeholder="Токен GitHub (github_pat_…)" required>
   <label><input type="checkbox" id="remember"> Запомнить на этом устройстве</label>
-  <label id="netBox" hidden><input type="checkbox" id="net"> Впускать все устройства из этой сети (7 дней)</label>
   <button class="main">Подключиться</button>
   <small>Токен хранится только в этом браузере и отправляется только на api.github.com. Нужен fine-grained токен на один репозиторий с правом Contents: Read and write.</small>
 </form>
@@ -49,18 +59,18 @@
   <div class="bar">
     <b class="crumbs" id="title"></b>
     <button id="copy" hidden>Копировать код</button>
-    <button id="editFile" hidden>Редактировать</button>
-    <button class="main" id="saveFile" hidden>Сохранить</button>
+    <button id="editFile" hidden data-t="editBtn"></button>
+    <button class="main" id="saveFile" hidden data-t="saveBtn"></button>
     <button class="main" id="dl">Скачать</button>
-    <button id="close">Закрыть</button>
+    <button id="close" data-t="closeBtn"></button>
   </div>
   <div id="view"></div>
 </dialog>
 <div id="toast" hidden></div>
 <dialog id="ed">
-  <div class="bar"><b class="crumbs">Настройки сайта</b><button id="edClose">✕</button></div>
+  <div class="bar"><b class="crumbs" data-t="settings"></b><button id="edClose" data-t="closeBtn"></button></div>
   <div id="edBody"></div>
-  <div class="bar"><button class="main" id="edSave">Сохранить у себя</button><button id="edPublish">Опубликовать для всех</button><button class="del" id="edReset">Сбросить</button></div>
+  <div class="bar"><button class="main" id="edSave" data-t="saveBtn"></button><button class="del" id="edReset" data-t="reset"></button></div>
 </dialog>
 
 <script src="app.js"></script>
