@@ -1,12 +1,11 @@
 "use strict";
 if (!window.CONFIG) { document.body.textContent = "Ошибка: нет файла config.js или в нём опечатка"; throw new Error("config.js"); }
-const BASE = JSON.stringify(window.CONFIG);   // то, что опубликовано
-try {
-  const d = JSON.parse(localStorage.getItem("design"));
-  if (d && d.base === BASE) Object.assign(window.CONFIG, d.config);
-  else localStorage.removeItem("design");
-} catch {}
-const C = window.CONFIG, T = C.texts;
+try { Object.assign(window.CONFIG, JSON.parse(localStorage.getItem("design2"))); } catch {}
+let lang;
+try { lang = localStorage.getItem("lang"); } catch {}
+if (!I18N[lang]) lang = { uk: "uk", ru: "ru" }[navigator.language.slice(0, 2)] || "en";
+document.documentElement.lang = lang;
+const C = window.CONFIG, T = I18N[lang];
 const t = (k, x) => T[k].replace("{x}", x);
 const vars = o => Object.entries({ ...o, font: C.font, radius: C.radius }).map(([k, v]) => `--${k}:${v}`).join(";");
 document.head.appendChild(document.createElement("style")).textContent = `:root{${vars(C.light)}}:root[data-theme=dark]{${vars(C.dark)};color-scheme:dark}`;
@@ -14,29 +13,32 @@ document.title = T.title;
 for (const [sel, k] of [["h1", "title"], ["#logout", "logout"], ["#login>b", "loginTitle"], ["#zipAll", "zipAll"], ["#copy", "copy"], ["#dl", "downloadButton"], ["#login small", "hint"], ["#login>button", "connect"], ["#sort [value=name]", "sortName"], ["#sort [value=size]", "sortSize"], ["#sort [value=type]", "sortType"]]) document.querySelector(sel).textContent = T[k];
 for (const k of ["owner", "repo", "branch", "token", "search"]) document.getElementById(k).placeholder = T["ph_" + k];
 document.getElementById("remember").parentNode.lastChild.textContent = " " + T.remember;
-document.getElementById("net").parentNode.lastChild.textContent = " " + T.allowNet;
 document.getElementById("drop").firstChild.textContent = T.upload;
+for (const n of document.querySelectorAll("[data-t]")) n.textContent = T[n.dataset.t];
+const langBox = document.getElementById("lang");
+langBox.value = lang;
+langBox.onchange = () => { try { localStorage.setItem("lang", langBox.value); } catch {} location.reload(); };
+if (window.top !== window.self) { document.body.textContent = ""; throw new Error("frame"); }   // защита от встраивания
 
 const $ = id => document.getElementById(id);
 const PREVIEW_LIMIT = 1024 * 1024;           // код больше 1 МБ только скачивается
 const POLL_MS = 10000;                        // проверка новых файлов
-const NET_URL = C.netUrl || "";   // адрес функции: https://ВАШ-ПРОЕКТ.supabase.co/functions/v1/net
 let cfg, files = new Map(), path = [], head = "", etag = "", timer, session = 0;
 const zips = new Map();                       // sha архива -> {zip, entries}
 const openZips = new Map();                   // путь архива в репозитории -> sha
 
 /* ---------- GitHub API ---------- */
 async function api(url, accept, extra = {}, init = {}) {
-  const base = cfg.guest ? NET_URL + "/gh" : `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`;
+  const base = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`;
   const r = await fetch(base + url, {
     ...init, cache: "no-store",
-    headers: { ...(cfg.guest ? {} : { Authorization: "Bearer " + cfg.token }), Accept: accept || "application/vnd.github+json", ...extra }
+    headers: { Authorization: "Bearer " + cfg.token, Accept: accept || "application/vnd.github+json", ...extra }
   });
   if (r.ok || r.status === 304 || r.status === 409) return r;
   if (init.method) {   // ошибка записи: показываем настоящую причину
     const j = await r.json().catch(() => ({}));
     throw new Error(r.status === 403 || r.status === 404
-      ? "Нет прав на запись. Нужен токен с Contents: Read and write (" + (j.message || r.status) + ")"
+      ? T.noWrite + " (" + (j.message || r.status) + ")"
       : "GitHub " + r.status + ": " + (j.message || ""));
   }
   const msg = { 401: T.badToken, 403: T.noAccess, 404: T.noRepo, 422: T.noBranch };
@@ -317,11 +319,11 @@ async function preview(f) {
   saveBtn.onclick = () => run(async () => {
     saveBtn.disabled = true;
     try {
-      if (await shaOf(f.path) !== f.sha && !confirm("Файл изменился в GitHub. Заменить вашей версией?")) return;
+      if (await shaOf(f.path) !== f.sha && !confirm(T.changedAsk)) return;
       const data = new Blob([area.value]);
       const r = await change(f.path, "PUT", { message: "Правка " + f.path, content: await toBase64(data) });
       files.set(f.path, { sha: (await r.json()).content.sha, size: data.size });
-      $("modal").close(); render(); toast("Сохранено"); etag = ""; poll();
+      $("modal").close(); render(); toast(T.saved); etag = ""; poll();
     } finally { saveBtn.disabled = false; }
   });
   $("view").replaceChildren(node);
@@ -340,7 +342,7 @@ function toast(msg) {
 async function run(fn) { try { await fn(); } catch (e) { console.error(e); toast("⚠ " + e.message); } }
 
 function start() {
-  $("login").hidden = true; $("app").hidden = false; $("logout").hidden = false;
+  $("home").hidden = true; $("login").hidden = true; $("app").hidden = false; $("logout").hidden = false;
   $("list").replaceChildren(el("div", { className: "empty", textContent: T.loading }));
   poll();
 }
@@ -352,16 +354,13 @@ $("login").onsubmit = async ev => {
     await api("");                                 // проверка доступа
     try { ($("remember").checked ? localStorage : sessionStorage).setItem("vault", JSON.stringify(cfg)); } catch {}
     $("token").value = "";
-    if (NET_URL && $("net").checked && !(await netCall("POST", cfg.token)).ok) alert(T.netFail);
     start();
   } catch (e) { toast("⚠ " + e.message); }
 };
-const netCall = (method, token) => fetch(NET_URL + "/session", { method, cache: "no-store", headers: token ? { Authorization: "Bearer " + token } : {} });
-$("logout").onclick = () => run(async () => {
-  if (NET_URL && cfg.token && !(await netCall("DELETE", cfg.token)).ok) alert(T.closeFail);
-  try { localStorage.removeItem("vault"); sessionStorage.removeItem("vault"); sessionStorage.setItem("noguest", "1"); } catch {}
+$("logout").onclick = () => {
+  try { localStorage.removeItem("vault"); sessionStorage.removeItem("vault"); } catch {}
   location.reload();
-});
+};
 $("picker").onchange = e => { const list = [...e.target.files]; e.target.value = ""; run(() => upload(list)); };
 for (const type of ["dragover", "dragleave", "drop"]) document.addEventListener(type, e => {
   e.preventDefault();
@@ -372,7 +371,7 @@ $("search").oninput = () => render();
 $("zipAll").onclick = () => run(() => zipFolder(path.length ? path.join("/") + "/" : "", path.at(-1) || cfg.repo));
 $("dl").onclick = () => save(current.blob, current.name);
 const dirty = () => $("area") && $("area").value !== $("area").defaultValue;
-const mayClose = () => !dirty() || confirm("Закрыть без сохранения?");
+const mayClose = () => !dirty() || confirm(T.closeAsk);
 $("close").onclick = () => { if (mayClose()) $("modal").close(); };
 $("modal").oncancel = e => { if (!mayClose()) e.preventDefault(); };
 $("modal").onclose = () => {
@@ -383,19 +382,11 @@ $("modal").onclose = () => {
 };
 document.addEventListener("visibilitychange", () => { if (!document.hidden && head) poll(); });
 
-run(async () => {
-  $("netBox").hidden = !NET_URL;
-  try { cfg = JSON.parse(localStorage.getItem("vault") || sessionStorage.getItem("vault")); } catch {}
-  if (cfg) return start();
-  let off = false;
-  try { off = sessionStorage.getItem("noguest"); } catch {}
-  if (!NET_URL || off) return;
-  const r = await netCall("GET");
-  if (r.ok) { cfg = { ...(await r.json()), guest: true }; start(); }
-});
+try { cfg = JSON.parse(localStorage.getItem("vault") || sessionStorage.getItem("vault")); } catch {}
+if (cfg) start();
 
 /* ---------- редактор настроек ---------- */
-let draft, repoInput, keyInput;
+let draft;
 const field = (label, obj, key, type = "text", options) => {
   const input = options ? el("select", {}, ...options.map(([v, n]) => el("option", { value: v, textContent: n }))) : el("input", { type });
   input.value = obj[key];
@@ -404,45 +395,21 @@ const field = (label, obj, key, type = "text", options) => {
 };
 $("edit").onclick = () => {
   draft = JSON.parse(JSON.stringify(C));
-  const names = { bg: "Фон", soft: "Кнопки", line: "Рамки", text: "Текст", mut: "Серый текст", link: "Ссылки", button: "Главная кнопка", danger: "Удаление", header: "Шапка" };
-  const colors = (title, o) => [el("h3", { textContent: title }), ...Object.keys(names).map(k => field(names[k], o, k, "color"))];
-  const site = location.hostname.endsWith(".github.io") ? location.hostname.split(".")[0] + "/" + (location.pathname.split("/")[1] || location.hostname) : "";
-  repoInput = el("input", { value: site, placeholder: "логин/репозиторий-сайта" });
-  keyInput = el("input", { type: "password", placeholder: "Токен для репозитория сайта", autocomplete: "off" });
+  const keys = ["bg", "soft", "line", "text", "mut", "link", "button", "danger", "header"];
+  const colors = (title, o) => [el("h3", { textContent: title }), ...keys.map((k, i) => field(T.colors.split("|")[i], o, k, "color"))];
   $("edBody").replaceChildren(
-    field("Вид", draft, "view", "text", [["list", "Список"], ["grid", "Плитки"]]),
-    field("Тема", draft, "theme", "text", [["auto", "Авто"], ["light", "Светлая"], ["dark", "Тёмная"]]),
-    field("Скругление", draft, "radius"), field("Шрифт", draft, "font"),
-    ...colors("Светлая тема", draft.light), ...colors("Тёмная тема", draft.dark),
-    el("h3", { textContent: "Тексты" }), ...Object.keys(draft.texts).map(k => field("", draft.texts, k)),
-    el("h3", { textContent: "Для публикации" }), repoInput, keyInput);
+    field(T.view, draft, "view", "text", [["list", T.listView], ["grid", T.gridView]]),
+    field(T.theme, draft, "theme", "text", [["auto", T.auto], ["light", T.light], ["dark", T.dark]]),
+    field(T.radius, draft, "radius"), field(T.font, draft, "font"),
+    ...colors(T.lightTheme, draft.light), ...colors(T.darkTheme, draft.dark));
   $("ed").showModal();
 };
 $("edClose").onclick = () => $("ed").close();
-const keep = () => {
-  localStorage.setItem("design", JSON.stringify({ base: BASE, config: draft }));
-  localStorage.removeItem("prefs");
+$("edSave").onclick = () => {
+  try { localStorage.setItem("design2", JSON.stringify(draft)); localStorage.removeItem("prefs"); location.reload(); }
+  catch { alert(T.saveFail); }
 };
-$("edSave").onclick = () => { try { keep(); location.reload(); } catch { alert("Браузер не дал сохранить настройки"); } };
 $("edReset").onclick = () => {
-  if (!confirm("Вернуть опубликованный дизайн?")) return;
-  localStorage.removeItem("design"); localStorage.removeItem("prefs"); location.reload();
-};
-$("edPublish").onclick = async () => {
-  const repo = repoInput.value.trim(), key = keyInput.value.trim();
-  if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !key) return alert("Внизу настроек впишите репозиторий сайта и токен");
-  $("edPublish").disabled = true;
-  try {
-    const url = `https://api.github.com/repos/${repo}/contents/config.js`;
-    const headers = { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" };
-    const old = await fetch(url, { headers, cache: "no-store" });
-    if (!old.ok) throw new Error("не найден config.js или нет доступа (" + old.status + ")");
-    const bytes = new TextEncoder().encode("window.CONFIG = " + JSON.stringify(draft, null, 2) + ";\n");
-    const r = await fetch(url, { method: "PUT", headers, body: JSON.stringify({ message: "Новый дизайн", sha: (await old.json()).sha, content: btoa(String.fromCharCode(...bytes)) }) });
-    if (!r.ok) throw new Error("GitHub ответил " + r.status);
-    keep();
-    alert("Опубликовано. Для всех обновится через пару минут.");
-    location.reload();
-  } catch (e) { alert("Не получилось: " + e.message); }
-  $("edPublish").disabled = false;
+  if (!confirm(T.resetAsk)) return;
+  localStorage.removeItem("design2"); localStorage.removeItem("prefs"); location.reload();
 };
