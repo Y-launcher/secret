@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Y-cloud</title><link rel="stylesheet" href="cloud.css"></head><body>
+<header><h1>Y-cloud</h1><a href="index.html">Файлы</a><button id="lock" hidden>Заблокировать</button></header>
+<form id="auth">
+ <h2>Ваши пароли под замком</h2>
+ <p>Всё шифруется в браузере. Мастер-пароль нельзя восстановить: забудете его — данные пропадут.</p>
+ <input id="email" type="email" placeholder="Почта" autocomplete="username" required>
+ <input id="master" type="password" placeholder="Мастер-пароль (от 12 символов)" autocomplete="current-password" required>
+ <button class="main" value="in">Войти</button><button value="up">Создать аккаунт</button>
+</form>
+<main id="vault" hidden>
+ <div class="bar"><input id="q" type="search" placeholder="Поиск"><select id="filter"></select>
+  <button class="main" id="add">Добавить</button><button id="gen">Генератор</button>
+  <label class="btn">Импорт из Bitwarden<input id="file" type="file" accept=".json,.csv"></label><button id="exp">Экспорт</button></div>
+ <ul id="list"></ul>
+</main>
+<dialog id="dlg"></dialog><div id="toast" role="status"></div>
+<script src="cloud-config.js"></script><script src="cloud.js"></script></body></html>

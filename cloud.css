@@ -1,0 +1,19 @@
+:root{--bg:#e9f1fb;--card:#fff;--text:#10213a;--mut:#56698a;--line:#c9d8ee;--acc:#2456e6;--del:#c4283c;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1628;--card:#14233d;--text:#eaf2ff;--mut:#93a8cb;--line:#29406a;--acc:#4f7dff;--del:#ff6b7a}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:15px/1.5 "Segoe UI Variable",system-ui,sans-serif;background:var(--bg);color:var(--text)}
+header{display:flex;gap:12px;align-items:center;padding:14px 20px;background:linear-gradient(110deg,#102a66,#2456e6 70%,#59b7f5);color:#fff}
+h1{margin:0 auto 0 0;font-size:26px;letter-spacing:-.5px}header a{color:#fff}
+#auth,#vault{max-width:760px;margin:24px auto;padding:0 16px}
+#auth{max-width:420px;display:grid;gap:10px;margin-top:8vh}h2{margin:0;line-height:1.2}p{color:var(--mut)}
+input,select,textarea,button,.btn{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;max-width:100%}
+button,.btn{cursor:pointer}.main{background:var(--acc);border-color:var(--acc);color:#fff}.del{color:var(--del)}
+:focus-visible,.btn:focus-within{outline:3px solid #59b7f5;outline-offset:1px}
+.bar{display:flex;flex-wrap:wrap;gap:8px}#q{flex:1 1 200px}.btn input{position:absolute;opacity:0;width:1px}
+ul{list-style:none;padding:0;background:var(--card);border-radius:16px;overflow:hidden}
+li{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+.item{flex:1 1 180px;display:grid;text-align:left;border:0;min-width:0;overflow-wrap:anywhere}.item span{color:var(--mut)}
+dialog{width:min(460px,94vw);border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--text);padding:20px}
+dialog::backdrop{background:#06102099}dialog>*,dialog div>*{margin:4px 4px 4px 0}
+dialog label{display:block}dialog label input:not([type=checkbox]),dialog textarea{display:block;width:100%}dialog>input{width:100%}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#102a66;color:#fff;padding:9px 16px;border-radius:10px;z-index:9}#toast:empty{display:none}
